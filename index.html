@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شمس النيل | احسب توفيرك من الطاقة الشمسية</title>
+<style>
+:root{--gold:#f5a623;--deep:#0f4c5c;--sun:#ffcf5c;--ink:#17323a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#fdf8ee;color:var(--ink);line-height:1.7}
+header{background:linear-gradient(135deg,var(--deep),#15808a);color:#fff;padding:56px 20px 90px;text-align:center}
+header h1{font-size:2rem;margin-bottom:8px}
+header p{opacity:.92;font-size:1.05rem}
+.card{max-width:640px;margin:-60px auto 24px;background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(15,76,92,.15);padding:28px 22px}
+h2{color:var(--deep);font-size:1.25rem;margin-bottom:14px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,textarea{width:100%;padding:12px 14px;border:2px solid #e4d9c3;border-radius:12px;font-size:1.05rem;background:#fffdf7}
+input:focus,textarea:focus{outline:none;border-color:var(--gold)}
+button{cursor:pointer;border:none;border-radius:12px;font-size:1.1rem;font-weight:700;padding:14px;width:100%;margin-top:18px}
+.btn-calc{background:var(--gold);color:#3a2c00}
+.btn-wa{background:#25d366;color:#fff}
+.btn-call{background:var(--deep);color:#fff}
+.results{display:none;margin-top:20px;background:#f0f9f4;border:2px dashed #58b368;border-radius:14px;padding:18px}
+.results .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e2f0e6}
+.results .row:last-child{border:none}
+.results b{color:#1d7a3d}
+.note{font-size:.85rem;color:#8a7a55;margin-top:10px}
+footer{text-align:center;color:#9b8c68;font-size:.85rem;padding:26px 14px}
+#okMsg{display:none;color:#1d7a3d;font-weight:700;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+<h1>☀️ شمس النيل للطاقة الشمسية</h1>
+<p>احسب في دقيقة قد إيه هتوفر من فاتورة الكهرباء مع محطة شمسية على سطحك</p>
+</header>
+
+<div class="card">
+<h2>حاسبة التوفير</h2>
+<label for="bill">فاتورة الكهرباء الشهرية (بالجنيه)</label>
+<input id="bill" type="number" inputmode="numeric" min="100" placeholder="مثال: 1500">
+<button class="btn-calc" onclick="calc()">احسب توفيري</button>
+<div class="results" id="res">
+<div class="row"><span>استهلاكك التقريبي</span><b id="rKwh"></b></div>
+<div class="row"><span>المحطة المناسبة ليك</span><b id="rKw"></b></div>
+<div class="row"><span>تكلفة تقريبية للتركيب</span><b id="rCost"></b></div>
+<div class="row"><span>توفيرك الشهري المتوقع</span><b id="rSave"></b></div>
+<div class="row"><span>تسترد فلوسك في حوالي</span><b id="rPay"></b></div>
+<div class="row"><span>توفيرك على ٢٥ سنة</span><b id="r25"></b></div>
+<div class="note">الأرقام تقديرية على أساس متوسط سعر الكيلووات حوالي ٢ جنيه، وإنتاج ١٥٠٠ كيلووات.ساعة في السنة لكل كيلووات محطة، وسعر تركيب تقريبي ٢٥ ألف جنيه للكيلووات. السعر النهائي بيتحدد بعد المعاينة.</div>
+</div>
+</div>
+
+<div class="card">
+<h2>عايز عرض سعر مظبوط؟</h2>
+<label for="name">الاسم</label>
+<input id="name" type="text" placeholder="اسمك الكريم">
+<label for="phone">رقم الموبايل</label>
+<input id="phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx">
+<label for="note">ملاحظات (اختياري)</label>
+<textarea id="note" rows="2" placeholder="مثال: سطح بيت 150 متر في المنيا"></textarea>
+<button class="btn-wa" onclick="sendWa()">ابعت طلبك على واتساب</button>
+<button class="btn-call" onclick="location.href='tel:01111201009'">📞 كلمنا على طول: 01111201009</button>
+<div id="okMsg">تمام! لو الواتساب ما فتحش، كلمنا على 01111201009.</div>
+</div>
+
+<footer>شمس النيل للطاقة الشمسية · 01111201009</footer>
+
+<script>
+var SHEET_WEBAPP_URL = ""; // لو عندك رابط Google Apps Script للشيت، حطه هنا بين العلامتين
+function fmt(n){return Math.round(n).toLocaleString("en-US")}
+var last = null;
+function calc(){
+  var bill = parseFloat(document.getElementById("bill").value);
+  if(!bill || bill < 100){ alert("اكتب فاتورة صحيحة (١٠٠ جنيه أو أكتر)"); return; }
+  var kwhM = bill / 2.0;
+  var kw = Math.ceil((kwhM*12/1500)*2)/2;
+  if(kw < 1) kw = 1;
+  var cost = kw * 25000;
+  var saveM = bill * 0.9;
+  var payback = cost / (saveM*12);
+  var tot = 0;
+  for(var y=0;y<25;y++){ tot += saveM*12*Math.pow(1.08,y); }
+  var s25 = tot - cost;
+  document.getElementById("rKwh").textContent = fmt(kwhM)+" كيلووات.ساعة/شهر";
+  document.getElementById("rKw").textContent = kw+" كيلووات";
+  document.getElementById("rCost").textContent = fmt(cost)+" جنيه";
+  document.getElementById("rSave").textContent = fmt(saveM)+" جنيه";
+  document.getElementById("rPay").textContent = payback.toFixed(1)+" سنة";
+  document.getElementById("r25").textContent = fmt(s25)+" جنيه";
+  document.getElementById("res").style.display = "block";
+  last = {bill:bill, kw:kw, cost:cost, save:saveM, payback:payback.toFixed(1)};
+}
+function sendWa(){
+  var name = document.getElementById("name").value.trim();
+  var phone = document.getElementById("phone").value.replace(/\D/g,"");
+  var note = document.getElementById("note").value.trim();
+  if(!name){ alert("اكتب اسمك الأول"); return; }
+  if(!/^01[0-9]{9}$/.test(phone)){ alert("اكتب رقم موبايل صحيح 11 رقم يبدأ بـ 01"); return; }
+  var bill = document.getElementById("bill").value || "—";
+  var msg = "أنا "+name+". فاتورتي الشهرية "+bill+" جنيه.";
+  if(last){ msg += " الحاسبة طلعتلي محطة "+last.kw+" كيلووات بتكلفة تقريبية "+fmt(last.cost)+" جنيه."; }
+  msg += " رقمي "+phone+".";
+  if(note){ msg += " ملاحظة: "+note; }
+  msg += " عايز عرض سعر.";
+  if(SHEET_WEBAPP_URL){
+    try{ fetch(SHEET_WEBAPP_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
+      body:JSON.stringify({name:name,phone:phone,bill:bill,kw:last?last.kw:"",cost:last?last.cost:"",note:note})}); }catch(e){}
+  }
+  window.open("https://wa.me/201111201009?text="+encodeURIComponent(msg),"_blank");
+  document.getElementById("okMsg").style.display = "block";
+}
+</script>
+</body>
+</html>
